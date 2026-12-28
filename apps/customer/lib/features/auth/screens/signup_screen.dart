@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers/auth_provider.dart';
 import '../styles/login_screen.styles.dart';
+import '../widgets/auth_widgets.dart';
 import 'otp_screen.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
@@ -15,6 +16,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final target = TextEditingController();
   final password = TextEditingController();
   bool usePhone = true;
+  bool hidden = true;
 
   @override
   void dispose() {
@@ -37,30 +39,41 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     );
   }
 
+  void setMethod(bool phone) => setState(() {
+        usePhone = phone;
+        target.clear();
+      });
+
   @override
   Widget build(BuildContext context) {
     final loading = ref.watch(authProvider);
 
-    return Scaffold(
-      backgroundColor: LoginStyles.background,
-      appBar: AppBar(backgroundColor: LoginStyles.background),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
+    return AuthLayout(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Join EatUnity', style: LoginStyles.title),
-          const Text('Create your account to get started'),
+          Row(children: [
+            AuthChoice(text: 'Login', selected: false, onTap: () => Navigator.pop(context)),
+            AuthChoice(text: 'Sign Up', selected: true, onTap: () {}),
+          ]),
           const SizedBox(height: 20),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('Phone')),
-              ButtonSegment(value: false, label: Text('Email')),
-            ],
-            selected: {usePhone},
-            onSelectionChanged: (value) => setState(() {
-              usePhone = value.first;
-              target.clear();
-            }),
-          ),
+          const Text('Join EatUnity', style: LoginStyles.title),
+          const Text('Create your account to get started', style: LoginStyles.subtitle),
+          const SizedBox(height: 16),
+          Row(children: [
+            AuthChoice(
+              text: 'Phone',
+              icon: Icons.smartphone,
+              selected: usePhone,
+              onTap: () => setMethod(true),
+            ),
+            AuthChoice(
+              text: 'Email',
+              icon: Icons.mail_outline,
+              selected: !usePhone,
+              onTap: () => setMethod(false),
+            ),
+          ]),
           const SizedBox(height: 16),
           TextField(
             key: ValueKey(usePhone),
@@ -73,8 +86,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           const SizedBox(height: 14),
           TextField(
             controller: password,
-            obscureText: true,
-            decoration: LoginStyles.input('Password (min 8 characters)', Icons.lock_outline),
+            obscureText: hidden,
+            decoration:
+                LoginStyles.input('Password (min 8 characters)', Icons.lock_outline).copyWith(
+              suffixIcon: IconButton(
+                icon: Icon(hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                onPressed: () => setState(() => hidden = !hidden),
+              ),
+            ),
           ),
           const SizedBox(height: 20),
           FilledButton(
