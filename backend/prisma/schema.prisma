@@ -41,9 +41,37 @@ model ChefProfile {
   status       ChefStatus @default(PENDING)
   rejectReason String?
   cuisine      String?
+  areas        String?
   createdAt    DateTime   @default(now())
+  dishes       Dish[]
 
   @@index([status, createdAt])
+}
+
+model Dish {
+  id        String      @id @default(uuid())
+  chefId    String
+  chef      ChefProfile @relation(fields: [chefId], references: [id], onDelete: Cascade)
+  name      String
+  price     Int
+  isVeg     Boolean     @default(true)
+  imageUrl  String?
+  createdAt DateTime    @default(now())
+  specials  Special[]
+
+  @@index([chefId])
+}
+
+model Special {
+  id          String   @id @default(uuid())
+  dishId      String
+  dish        Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Date
+  totalPlates Int
+  soldPlates  Int      @default(0)
+
+  @@unique([dishId, date])
+  @@index([date])
 }
 
 model RefreshToken {
@@ -66,4 +94,35 @@ model Otp {
   createdAt DateTime @default(now())
 
   @@index([target, createdAt])
+}
+
+model Plan {
+  id           String  @id @default(uuid())
+  code         String  @unique
+  name         String
+  subtitle     String
+  about        String  @db.Text
+  features     Json
+  pending      Json
+  isPopular    Boolean @default(false)
+  sortOrder    Int     @default(0)
+  active       Boolean @default(true)
+  priceWeekly  Int?
+  price15Days  Int?
+  priceMonthly Int?
+}
+
+model HealthProfile {
+  userId       String   @id
+  fullName     String
+  age          Int
+  gender       String
+  heightCm     Int
+  weightKg     Int
+  goal         String
+  food         String
+  dailyBudget  Int?
+  deliveryTime String?
+  address      String   @db.Text
+  updatedAt    DateTime @updatedAt
 }

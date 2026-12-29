@@ -1,40 +1,71 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_shared/flutter_shared.dart';
-import '../auth/providers/auth_provider.dart';
-import '../auth/screens/login_screen.dart';
+import 'providers/home_provider.dart';
+import 'widgets/home_header.dart';
+import 'widgets/home_sections.dart';
+import 'widgets/plan_banner.dart';
+import 'widgets/profile_tab.dart';
 
-class HomeScreen extends ConsumerWidget {
+const _orange = Color(0xFFFF6B2C);
+
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('EatUnity'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () async {
-              await ref.read(authProvider.notifier).logout();
-              if (!context.mounted) return;
-              Navigator.pushAndRemoveUntil(context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
-            },
-          ),
-        ],
-      ),
-      body: Center(
-        child: FutureBuilder(
-          future: api.get('/auth/me'),
-          builder: (context, snapshot) {
-            if (snapshot.hasError) return const Text('Could not load profile.');
-            if (!snapshot.hasData) return const CircularProgressIndicator();
-            final user = snapshot.data!.data;
-            return Text('Welcome ${user['phone'] ?? user['email']}');
-          },
-        ),
-      ),
-    );
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  int tab = 0;
+
+  Future<void> refresh() async {
+    ref.invalidate(chefsProvider);
+    ref.invalidate(specialsProvider);
   }
+
+  Widget page() {
+    if (tab == 0) {
+      return RefreshIndicator(
+        onRefresh: refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: const [
+            HomeHeader(),
+            SizedBox(height: 22),
+            PlanBanner(),
+            HomeSections(),
+          ],
+        ),
+      );
+    }
+    if (tab == 4) return const ProfileTab();
+    return const Center(child: Text('Coming Soon'));
+  }
+
+  NavigationDestination item(IconData icon, IconData selected, String label) =>
+      NavigationDestination(
+        icon: Icon(icon),
+        selectedIcon: Icon(selected, color: _orange),
+        label: label,
+      );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFFFFF8F5),
+        body: SafeArea(child: page()),
+        bottomNavigationBar: NavigationBar(
+          backgroundColor: Colors.white,
+          indicatorColor: const Color(0xFFFFE3D3),
+          selectedIndex: tab,
+          onDestinationSelected: (value) => setState(() => tab = value),
+          destinations: [
+            item(Icons.home_outlined, Icons.home, 'Home'),
+            item(Icons.auto_awesome_outlined, Icons.auto_awesome, 'Specials'),
+            item(Icons.calendar_month_outlined, Icons.calendar_month, 'My Plan'),
+            item(Icons.shopping_bag_outlined, Icons.shopping_bag, 'Orders'),
+            item(Icons.person_outline, Icons.person, 'Profile'),
+          ],
+        ),
+      );
 }
