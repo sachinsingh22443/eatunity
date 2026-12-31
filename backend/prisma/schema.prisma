@@ -126,3 +126,72 @@ model HealthProfile {
   address      String   @db.Text
   updatedAt    DateTime @updatedAt
 }
+
+
+model Subscription {
+  id        String          @id @default(uuid())
+  userId    String
+  activeKey String?         @unique
+  planCode  String
+  chefId    String
+  addressId String?
+  days      Int
+  total     Int
+  startDate DateTime        @db.Date
+  endDate   DateTime        @db.Date
+  createdAt DateTime        @default(now())
+  meals     ScheduledMeal[]
+
+  @@index([userId])
+}
+
+model ScheduledMeal {
+  id             String       @id @default(uuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  date           DateTime     @db.Date
+  slot           String
+  isOn           Boolean      @default(true)
+  pricePaise     Int
+
+  @@unique([subscriptionId, date, slot])
+}
+
+model WalletTransaction {
+  id          String   @id @default(uuid())
+  userId      String
+  amountPaise Int
+  mealId      String
+  note        String
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PaymentOrder {
+  id          String   @id
+  userId      String
+  input       Json
+  total       Int
+  walletPaise Int
+  onlinePaise Int
+  status      String   @default("CREATED")
+  paymentId   String?  @unique
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Address {
+  id       String @id @default(uuid())
+  userId   String
+  label    String
+  area     String
+  flat     String
+  landmark String?
+  pincode  String
+  lat      Float?
+  lng      Float?
+
+  @@index([userId])
+}

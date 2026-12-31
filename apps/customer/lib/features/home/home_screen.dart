@@ -5,6 +5,7 @@ import 'widgets/home_header.dart';
 import 'widgets/home_sections.dart';
 import 'widgets/plan_banner.dart';
 import 'widgets/profile_tab.dart';
+import '../my_plan/my_plan_screen.dart';
 
 const _orange = Color(0xFFFF6B2C);
 
@@ -39,6 +40,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
       );
     }
+    if (tab == 2) return const MyPlanScreen();
     if (tab == 4) return const ProfileTab();
     return const Center(child: Text('Coming Soon'));
   }

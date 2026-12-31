@@ -1,17 +1,42 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_shared/flutter_shared.dart';
 import 'plan_ui.dart';
 import 'summary_screen.dart';
 
 const _orange = Color(0xFFFF6B2C);
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-class PersonalizedPlanScreen extends StatelessWidget {
+class PersonalizedPlanScreen extends StatefulWidget {
   const PersonalizedPlanScreen(
       {super.key, required this.selection, required this.profile, required this.macros});
   final Map<String, dynamic> selection;
   final Map<String, dynamic> profile;
   final Map macros;
+
+  @override
+  State<PersonalizedPlanScreen> createState() => _PersonalizedPlanScreenState();
+}
+
+class _PersonalizedPlanScreenState extends State<PersonalizedPlanScreen> {
+  late final Future<String> amount = loadAmount();
+
+  Future<String> loadAmount() async {
+    final s = widget.selection;
+    try {
+      final res = await api.post('/plans/quote', data: {
+        'code': s['plan']['code'],
+        'days': s['days'],
+        'meals': s['meals'],
+        'skipDays': s['skipDays'],
+      });
+      return '₹${res.data['total']}';
+    } on DioException catch (e) {
+      final body = e.response?.data;
+      return body is Map ? '${body['message']}' : 'Cannot reach server.';
+    }
+  }
 
   Widget box(Widget child, {List<Color>? colors}) => Container(
         width: double.infinity,
@@ -68,7 +93,7 @@ class PersonalizedPlanScreen extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(food, style: const TextStyle(color: Colors.black54)),
-              Text('🔥 ${((macros['calories'] as num) * share).round()} cal',
+              Text('🔥 ${((widget.macros['calories'] as num) * share).round()} cal',
                   style: const TextStyle(color: _orange, fontWeight: FontWeight.w700)),
             ]),
           ),
@@ -106,6 +131,9 @@ class PersonalizedPlanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selection = widget.selection;
+    final profile = widget.profile;
+    final macros = widget.macros;
     final plan = selection['plan'] as Map;
     final days = selection['days'] as int;
     final skip = selection['skipDays'] as List;
@@ -203,7 +231,13 @@ class PersonalizedPlanScreen extends StatelessWidget {
                   skip.isEmpty ? 'None' : skip.map((d) => _weekdays[(d as int) - 1]).join(', ')),
               summary('Delivery days', '$deliveries of $days'),
               const Divider(color: Colors.white24),
-              summary('Total Amount', 'Not available yet'),
+              FutureBuilder(
+                future: amount,
+                builder: (_, snapshot) =>
+                    summary('Total Amount', snapshot.data ?? 'Calculating...'),
+              ),
+              const Text('Food only. Gym and trainer fees: to be decided.',
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
             ]),
             colors: const [Color(0xFF5B25A8), Color(0xFF9160D8)],
           ),

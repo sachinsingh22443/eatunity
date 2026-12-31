@@ -1,6 +1,9 @@
 import { Router } from 'express';
 import { db } from '../../config/db.js';
+import { requireAuth } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/error.js';
+import { validate } from '../../middleware/validate.js';
+import { buildQuote, quoteSchema } from './plans.service.js';
 
 export const planRoutes = Router();
 
@@ -18,4 +21,9 @@ planRoutes.get('/:code', async (req, res) => {
   });
   if (!plan) throw new AppError(404, 'Plan not found.');
   res.json(plan);
+});
+
+planRoutes.post('/quote', requireAuth, validate(quoteSchema), async (req, res) => {
+  const { dates, startDate, endDate, ...quote } = await buildQuote(res.locals.user.id, req.body);
+  res.json(quote);
 });
