@@ -42,6 +42,8 @@ model ChefProfile {
   rejectReason String?
   cuisine      String?
   areas        String?
+  lat          Float?
+  lng          Float?
   createdAt    DateTime   @default(now())
   dishes       Dish[]
 
@@ -54,6 +56,12 @@ model Dish {
   chef      ChefProfile @relation(fields: [chefId], references: [id], onDelete: Cascade)
   name      String
   price     Int
+  description String? @db.Text
+  calories    Int?
+  protein     Int?
+  carbs       Int?
+  fats        Int?
+  allergens   String?
   isVeg     Boolean     @default(true)
   imageUrl  String?
   createdAt DateTime    @default(now())
@@ -194,4 +202,44 @@ model Address {
   lng      Float?
 
   @@index([userId])
+}
+
+model MenuEntry {
+  id     String   @id @default(uuid())
+  chefId String
+  dishId String
+  date   DateTime @db.Date
+  slot   String
+
+  @@unique([chefId, date, slot, dishId])
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  userId      String
+  addressId   String
+  status      String
+  method      String
+  paid        Boolean     @default(false)
+  total       Int
+  walletPaise Int         @default(0)
+  razorpayId  String?     @unique
+  paymentId   String?
+  createdAt   DateTime    @default(now())
+  items       OrderItem[]
+
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id      String   @id @default(uuid())
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId  String
+  chefId  String
+  name    String
+  price   Int
+  qty     Int
+  slot    String
+  date    DateTime @db.Date
 }

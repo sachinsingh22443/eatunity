@@ -1,15 +1,18 @@
 import cors from 'cors';
 import express from 'express';
+import { chefInRange } from './config/distance.js';
 import { db } from './config/db.js';
 import { requireAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/error.js';
+import { addressRoutes } from './modules/address/address.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { catalogRoutes } from './modules/catalog/catalog.routes.js';
 import { paymentRoutes } from './modules/payments/payments.routes.js';
 import { planRoutes } from './modules/plans/plans.routes.js';
 import { subscriptionRoutes } from './modules/plans/subscriptions.routes.js';
 import { profileRoutes } from './modules/profile/profile.routes.js';
-import { addressRoutes } from './modules/address/address.routes.js';
+import { dishRoutes } from './modules/catalog/dishes.routes.js';
+import { orderRoutes } from './modules/orders/orders.routes.js';
 
 const app = express();
 const allowed = process.env.WEB_ORIGINS?.split(',') ?? [];
@@ -23,11 +26,13 @@ app.get('/health', async (_req, res) => {
 });
 
 app.use('/auth', authRoutes);
+app.use('/orders', requireAuth, orderRoutes);
 app.use('/catalog', catalogRoutes);
+app.use('/dishes', dishRoutes);
 app.use('/plans', planRoutes);
 app.use('/profile', requireAuth, profileRoutes);
 app.use('/subscriptions', requireAuth, subscriptionRoutes);
-app.use('/payments', requireAuth, paymentRoutes);
+app.use('/payments', requireAuth, chefInRange, paymentRoutes);
 app.use('/addresses', requireAuth, addressRoutes);
 app.use(errorHandler);
 
