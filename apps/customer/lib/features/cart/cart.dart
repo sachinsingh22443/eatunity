@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../chef/chefs_screen.dart';
 import '../my_plan/day_view_screen.dart';
+import '../plans/plan_ui.dart';
 import 'checkout_screen.dart';
 
 class CartItem {
@@ -16,7 +18,6 @@ class Cart extends Notifier<Map<String, CartItem>> {
   @override
   Map<String, CartItem> build() => {};
 
-  // Order place hone ke baad cart khaali
   void clear() => state = {};
 
   void change(String key, int by, [CartItem? item]) {
@@ -42,18 +43,23 @@ class CartBar extends ConsumerWidget {
     if (items.isEmpty) return const SizedBox.shrink();
     final count = items.fold(0, (sum, i) => sum + i.qty);
     final total = items.fold(0, (sum, i) => sum + i.qty * i.price);
+    const white = TextStyle(color: Colors.white, fontWeight: FontWeight.w800);
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF3B0A63),
-              minimumSize: const Size.fromHeight(56)),
-          onPressed: () => Navigator.push(
-              context, MaterialPageRoute(builder: (_) => const CartScreen())),
-          child: Text('$count items · ₹$total      View Cart →'),
+      child: GestureDetector(
+        onTap: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const CartScreen())),
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          decoration: premiumCard(purples),
+          child: Row(children: [
+            const Icon(Icons.shopping_bag_rounded, color: Colors.white),
+            const SizedBox(width: 12),
+            Expanded(child: Text('$count items · ₹$total', style: white)),
+            const Text('View Cart →', style: white),
+          ]),
         ),
       ),
     );
@@ -63,6 +69,56 @@ class CartBar extends ConsumerWidget {
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
+  Widget line(String key, CartItem item, Cart cart) => Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        padding: const EdgeInsets.all(12),
+        decoration: premiumCard(),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Photo(name: item.name, height: 76, width: 76),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text('${item.chef} · ${item.when}',
+                  style: const TextStyle(color: Colors.black54, fontSize: 12)),
+              const SizedBox(height: 6),
+              Text('₹${item.price * item.qty}',
+                  style: const TextStyle(
+                      color: orange, fontSize: 17, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1E8),
+              borderRadius: BorderRadius.circular(30),
+            ),
+            child: Row(children: [
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                color: orange,
+                onPressed: () => cart.change(key, -1),
+                icon: Icon(item.qty == 1
+                    ? Icons.delete_outline_rounded
+                    : Icons.remove_rounded),
+              ),
+              Text('${item.qty}', style: const TextStyle(fontWeight: FontWeight.w800)),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                color: orange,
+                onPressed: item.qty < item.max ? () => cart.change(key, 1) : null,
+                icon: const Icon(Icons.add_rounded),
+              ),
+            ]),
+          ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(cartProvider);
@@ -70,57 +126,51 @@ class CartScreen extends ConsumerWidget {
     final cart = ref.read(cartProvider.notifier);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF8F5),
-      appBar: AppBar(
-          backgroundColor: const Color(0xFFFFF8F5), title: const Text('Your Cart')),
+      backgroundColor: cream,
+      body: ListView(padding: EdgeInsets.zero, children: [
+        const PurpleHeader(title: 'Your Cart', subtitle: 'Fresh, home-cooked and yours'),
+        const SizedBox(height: 18),
+        if (items.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(48),
+            child: Column(children: [
+              Icon(Icons.shopping_bag_outlined, size: 72, color: Colors.black26),
+              SizedBox(height: 12),
+              Text('Your cart is empty.'),
+            ]),
+          ),
+        for (final entry in items.entries) line(entry.key, entry.value, cart),
+        if (items.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: const EdgeInsets.all(18),
+            decoration: premiumCard(),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(child: Text('Item total')),
+                Text('₹$total',
+                    style:
+                        const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              ]),
+              const SizedBox(height: 6),
+              const Text('Delivery fee and taxes are added at checkout.',
+                  style: TextStyle(color: Colors.black45, fontSize: 12)),
+            ]),
+          ),
+      ]),
       bottomNavigationBar: items.isEmpty
           ? null
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                      backgroundColor: orange, minimumSize: const Size.fromHeight(54)),
-                  onPressed: () => Navigator.push(context,
+                child: GradientButton(
+                  label: 'Proceed to Checkout · ₹$total',
+                  colors: const [Color(0xFFFF8A3D), Color(0xFFFF5A2C)],
+                  onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const CheckoutScreen())),
-                  child: Text('Proceed to Checkout · ₹$total'),
                 ),
               ),
             ),
-      body: items.isEmpty
-          ? const Center(child: Text('Your cart is empty.'))
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              for (final entry in items.entries)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(14),
-                  decoration: premiumCard(),
-                  child: Row(children: [
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(entry.value.name,
-                            style: const TextStyle(fontWeight: FontWeight.w800)),
-                        Text('${entry.value.chef} · ${entry.value.when}',
-                            style: const TextStyle(color: Colors.black54, fontSize: 12)),
-                        Text('₹${entry.value.price * entry.value.qty}',
-                            style: const TextStyle(color: orange, fontWeight: FontWeight.w800)),
-                      ]),
-                    ),
-                    IconButton(
-                        onPressed: () => cart.change(entry.key, -1),
-                        icon: const Icon(Icons.remove_circle_outline)),
-                    Text('${entry.value.qty}'),
-                    IconButton(
-                        onPressed: () => cart.change(entry.key, 1),
-                        icon: const Icon(Icons.add_circle_outline)),
-                  ]),
-                ),
-              Text('Item total: ₹$total',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              const Text('Delivery fee and taxes are added at checkout.',
-                  style: TextStyle(color: Colors.black45, fontSize: 12)),
-            ]),
     );
   }
 }
-
